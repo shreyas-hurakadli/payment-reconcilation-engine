@@ -1,0 +1,35 @@
+Task 9 — Payment Reconciliation Engine
+Dataset
+No external dataset. Generate two synthetic files with your own script: a ledger of expected collections,
+and a daily settlement file from a bank or UPI provider, with at least 10,000 transactions in total.
+Seed at least five error types into the settlement file: missing settlement, duplicate settlement, amount
+mismatch, late settlement (arriving the next day), and reference mismatch (a typo or truncated
+reference). Keep an answer key of every seeded error, and do not use it inside the matcher.
+Instructions
+1. Write the generator that creates both files and the answer key. Make the settlement file imperfect
+in realistic ways, such as different date formats, extra whitespace in references, and fees deducted
+from amounts.
+2. Build an ingestion pipeline that loads both files through a queue or equivalent staging step, so that
+one bad row does not stop the whole run. Log rejected rows with a reason.
+3. Match transactions in two passes: exact matching on reference and amount, then fuzzy matching
+using amount, a date tolerance, and approximate reference similarity.
+4. Classify every unmatched or mismatched item into one of the exception types, and produce a daily
+reconciliation report showing the totals matched and unmatched and the money value at risk.
+5. Build a simple exception workbench (web page or command line) where a user can view an
+exception, mark it resolved with a reason, and see its history.
+6. Measure the matcher against the answer key: precision and recall for each error type, and the
+number of false matches. Explain the cases the fuzzy pass got wrong.
+7. Run the pipeline twice on the same files and show that the second run creates no duplicate records
+and changes no results.
+Deliverables
+• Code: generator, pipeline, matcher and workbench
+• The answer key, and a table of precision and recall for each error type
+• A sample daily reconciliation report
+A short write-up (around one page) covering:
+◦ How the matching rules were chosen
+◦ The errors the matcher got wrong, and why
+◦ How reruns are made safe
+◦ One thing that would be done differently with more time
+Submission
+Submit code and write-up together as a single zip file or a link to a shared repository, within the
+timeframe specified in the assignment email.

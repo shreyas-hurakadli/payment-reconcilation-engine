@@ -27,6 +27,11 @@ Realistic noise (NOT breaks, NOT in the answer key):
   - extra whitespace on ~3% of settlement references
   - fees deducted before settlement (UPI 1%, SWIFT 1%, JPY flat 300 yen)
   - some JPY settlement amounts exported with two decimals ("15000.00")
+  - 12 structurally corrupt settlement rows (impossible dates, unknown
+    currency, non-numeric amounts, wrong precision, fractional yen, empty
+    reference, truncated rows, negative amount). These are UNREADABLE rows:
+    the ingestion pipeline must reject and log them. They never reach the
+    matcher and are never in the answer key.
 
 Deterministic: same --seed produces byte-identical files.
 """
@@ -206,6 +211,55 @@ def mutate_amount(rng: random.Random, minor: int, decimals: int) -> tuple:
     return new, "amount_shift"
 
 
+# ---------------------------------------------------------------------------
+# Structurally corrupt settlement rows. Each fails a DIFFERENT ingestion
+# validation rule, so the rejected-row log shows varied reasons. These are
+# noise, not breaks: never in the answer key, never seen by the matcher.
+# ---------------------------------------------------------------------------
+CORRUPT_SPECS = [
+    # (kind, field overrides)
+    ("impossible_date",    {"settlement_date": "31-02-2026"}),   # Feb 31
+    ("garbage_date",       {"settlement_date": "16-NOV-2026"}),
+    ("unknown_currency",   {"currency": "XYZ"}),
+    ("non_numeric_amount", {"gross_amount": "12O4.50"}),         # letter O
+    ("wrong_precision",    {"gross_amount": "100.999", "fee": "1.009",
+                            "net_amount": "99.990"}),            # INR, 3 dp
+    ("fractional_yen",     {"currency": "JPY", "gross_amount": "1500.5",
+                            "fee": "300", "net_amount": "1200.5"}),
+    ("empty_reference",    {"bank_reference": ""}),
+    ("truncated_row",      {"_truncate_to": 5}),                 # 5 of 8 cols
+    ("negative_amount",    {"gross_amount": "-500.00", "fee": "0.00",
+                            "net_amount": "-500.00"}),
+    ("impossible_date",    {"settlement_date": "31-11-2026"}),   # Nov 31
+    ("non_numeric_amount", {"gross_amount": "12OO.00"}),         # two letter Os
+    ("truncated_row",      {"_truncate_to": 6}),                 # 6 of 8 cols
+]
+
+
+def make_corrupt_rows(rng: random.Random, used: set) -> list:
+    """Build the corrupt settlement rows. References are unique RRNs that
+    collide with no ledger reference, so they can never accidentally match.
+    """
+    rows = []
+    for kind, overrides in CORRUPT_SPECS:
+        row = {
+            "_idx": None,
+            "_break": "corrupt",
+            "_corrupt_kind": kind,
+            "bank_reference": make_reference(rng, "UPI", date(2026, 11, 15),
+                                             900_000, used),
+            "settlement_date": "15-11-2026",
+            "gross_amount": "2500.00",
+            "fee": "25.00",
+            "net_amount": "2475.00",
+            "currency": "INR",
+            "status": "SETTLED",
+        }
+        row.update(overrides)
+        rows.append(row)
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--seed", type=int, default=42,
@@ -364,8 +418,10 @@ def main() -> None:
             })
 
     # ------------------------------------------------------------------
-    # 4. Shuffle like a real bank file, assign settlement ids.
+    # 4. Add corrupt rows, shuffle like a real bank file, assign ids.
     # ------------------------------------------------------------------
+    corrupt = make_corrupt_rows(rng, used_refs)
+    settlements.extend(corrupt)
     rng.shuffle(settlements)
     for j, row in enumerate(settlements):
         row["settlement_id"] = f"STL{j + 1:06d}"
@@ -406,10 +462,13 @@ def main() -> None:
                          "gross_amount", "fee", "net_amount", "currency",
                          "status"])
         for row in settlements:
-            writer.writerow([row["settlement_id"], row["bank_reference"],
-                             row["settlement_date"], row["gross_amount"],
-                             row["fee"], row["net_amount"], row["currency"],
-                             row["status"]])
+            fields = [row["settlement_id"], row["bank_reference"],
+                      row["settlement_date"], row["gross_amount"],
+                      row["fee"], row["net_amount"], row["currency"],
+                      row["status"]]
+            if row.get("_truncate_to"):
+                fields = fields[:row["_truncate_to"]]
+            writer.writerow(fields)
 
     # GRADING ONLY. The matcher must never open this file.
     key_path = outdir / "answer_key.json"
@@ -436,6 +495,13 @@ def main() -> None:
         print(f"  {code} ({CURRENCIES[code][0]} decimals): {mix.get(code, 0):>6,}")
     print("\nNoise (not in answer key): mixed date formats, ~3% whitespace")
     print("references, fees deducted, some JPY amounts written as 'X.00'.")
+    print(f"\nCorrupt rows (must be rejected by ingestion): {len(corrupt)}")
+    corrupt_kinds = {}
+    for row in corrupt:
+        k = row["_corrupt_kind"]
+        corrupt_kinds[k] = corrupt_kinds.get(k, 0) + 1
+    for kind, count in corrupt_kinds.items():
+        print(f"  {kind:<20} {count:>5}")
 
 
 if __name__ == "__main__":

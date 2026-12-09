@@ -1,3 +1,6 @@
 tasks.txt
 node_modules
 data
+logs
+output
+__pycache__

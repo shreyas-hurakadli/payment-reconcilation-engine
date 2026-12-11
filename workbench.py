@@ -40,21 +40,21 @@ PAGE = """<!doctype html>
 <html><head><meta charset="utf-8"><title>Reconciliation Dashboard</title>
 <style>
  :root{
-  --bg:#ef9e8b; --frame:#ffffff; --side:#f8efe3; --ink:#221d18;
+  --bg:#f1f3f6; --frame:#ffffff; --side:#f8efe3; --ink:#221d18;
   --muted:#9b948b; --line:#efe9e0; --red:#e8503a; --gold:#f4b63f;
   --mint:#dcefe7; --teal:#5fbdb0; --cream:#f6ecdd;
  }
  *{box-sizing:border-box}
  body{margin:0;background:var(--bg);color:var(--ink);
   font-family:"Nunito Sans","Segoe UI",system-ui,sans-serif;
-  padding:34px 18px;min-height:100vh}
+  padding:0;min-height:100vh}
  .serif{font-family:Georgia,"Times New Roman",serif;font-weight:700;
   letter-spacing:.2px}
- .frame{max-width:1180px;margin:0 auto;background:var(--frame);
-  border-radius:26px;box-shadow:0 24px 60px rgba(120,50,30,.28);
-  display:flex;overflow:hidden;min-height:720px}
+ .frame{width:100%;max-width:none;margin:0;background:var(--frame);
+  border-radius:0;box-shadow:none;
+  display:flex;overflow:hidden;min-height:100vh}
  /* ---------------- sidebar ---------------- */
- aside{width:212px;flex:none;background:var(--side);padding:26px 18px;
+ aside{width:232px;flex:none;background:var(--side);padding:26px 18px;
   display:flex;flex-direction:column}
  .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px}
  .logo .dots{display:grid;grid-template-columns:6px 6px;gap:2px}
@@ -82,7 +82,10 @@ PAGE = """<!doctype html>
  .dot{width:9px;height:9px;border-radius:50%;background:#3fa66a;flex:none}
  .dot.bad{background:var(--red)}
  /* ---------------- main ---------------- */
- main{flex:1;padding:30px 38px 34px;min-width:0}
+ main{flex:1;padding:30px 38px 34px;min-width:0;display:flex;
+  flex-direction:column}
+ section[hidden]{display:none !important}
+ #view-dash,#view-exc{display:flex;flex-direction:column;flex:1;min-height:0}
  h1.serif{font-size:34px;margin:0 0 18px}
  h2.serif{font-size:20px;margin:0}
  .headrow{display:flex;gap:26px;align-items:flex-start}
@@ -101,14 +104,14 @@ PAGE = """<!doctype html>
  .now{position:absolute;right:22px;bottom:20px;width:52px;height:52px;
   border-radius:50%;background:var(--red);color:#fff;border:0;cursor:pointer;
   font-weight:800;font-size:11px;box-shadow:0 6px 14px rgba(232,80,58,.4)}
- .midrow{display:flex;gap:34px;margin-top:30px}
- .activity{flex:1.55;min-width:0}
+ .midrow{display:flex;gap:34px;margin-top:30px;flex:1;min-height:280px}
+ .activity{flex:1.55;min-width:0;display:flex;flex-direction:column}
  .acthead{display:flex;align-items:baseline;gap:14px}
  .acthead .muted{font-size:11px}
  .range{margin-left:auto;border:1px solid var(--line);border-radius:8px;
   background:#fff;padding:5px 10px;font-size:11px;color:#6d675f;font-weight:700}
- .chartwrap{position:relative;margin-top:10px}
- .chartwrap svg{width:100%;height:auto;display:block}
+ .chartwrap{position:relative;margin-top:10px;flex:1;min-height:220px}
+ .chartwrap svg{position:absolute;inset:0;width:100%;height:100%;display:block}
  .tip{position:absolute;background:#fff;border-radius:8px;padding:7px 11px;
   box-shadow:0 6px 18px rgba(0,0,0,.14);font-size:11px;pointer-events:none;
   transform:translate(-50%,-115%);white-space:nowrap}
@@ -151,6 +154,7 @@ PAGE = """<!doctype html>
  /* ---------------- other views ---------------- */
  .panel{background:#fff;border:1px solid var(--line);border-radius:16px;
   padding:18px;margin-top:6px}
+ #view-exc .panel{flex:1;display:flex;flex-direction:column;min-height:0}
  .filters{display:flex;gap:10px;align-items:center;margin-bottom:12px;
   flex-wrap:wrap}
  select,input[type=text]{padding:7px 10px;border:1px solid #e3dccf;
@@ -188,7 +192,7 @@ PAGE = """<!doctype html>
  .rejcard{background:#fbf7f0;border:1px solid #eee4d4;border-radius:14px;
   padding:14px 16px;margin-bottom:12px;font-size:13px}
  .rejcard h3{margin:0 0 8px;font-size:14px}
- .scroll{max-height:430px;overflow:auto}
+ .scroll{flex:1;min-height:220px;overflow:auto}
 </style></head><body>
 <div class="frame">
  <aside>
@@ -318,7 +322,12 @@ function showView(v){for(const k of ['dash','exc','rej','rep'])
  document.querySelectorAll('nav button').forEach(b=>
   b.classList.toggle('active',b.dataset.view===v));
  history.replaceState(null,'','#'+v);
- if(v==='exc')renderExc();}
+ if(v==='exc')renderExc();
+ if(v==='dash')renderChart();}
+let resizeTimer=null;
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);
+ resizeTimer=setTimeout(()=>{
+  if(!document.getElementById('view-dash').hidden)renderChart();},150);});
 document.querySelectorAll('nav button').forEach(b=>
  b.addEventListener('click',()=>showView(b.dataset.view)));
 document.addEventListener('click',ev=>{
@@ -345,7 +354,10 @@ function renderDash(){const s=DATA.summary;
 function renderChart(){const act=DATA.activity||[];
  const wrap=document.getElementById('chartwrap');
  if(!act.length){wrap.innerHTML='<p class="muted">no activity data</p>';return;}
- const W=560,H=210,L=42,R=14,T=16,B=30;
+ /* viewBox matches the box's real pixel size: the curve fills the space
+    available (full-width layout) without distorting strokes or labels. */
+ const W=Math.max(wrap.clientWidth,320),H=Math.max(wrap.clientHeight,200);
+ const L=42,R=14,T=16,B=30;
  const max=Math.max(...act.map(a=>a.matched),1);
  const nice=Math.ceil(max/100)*100||1;
  const x=i=>L+i*(W-L-R)/Math.max(act.length-1,1);

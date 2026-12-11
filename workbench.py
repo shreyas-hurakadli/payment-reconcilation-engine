@@ -37,7 +37,7 @@ PROJECT = Path(__file__).resolve().parent
 MAX_BODY = 64 * 1024
 
 PAGE = """<!doctype html>
-<html><head><meta charset="utf-8"><title>Dvara — Reconciliation Dashboard</title>
+<html><head><meta charset="utf-8"><title>Reconciliation Dashboard</title>
 <style>
  :root{
   --bg:#ef9e8b; --frame:#ffffff; --side:#f8efe3; --ink:#221d18;
@@ -195,7 +195,7 @@ PAGE = """<!doctype html>
   <div class="logo"><span class="dots">
    <i style="background:#e8503a"></i><i style="background:#f4b63f"></i>
    <i style="background:#5fbdb0"></i><i style="background:#4a7fd4"></i>
-  </span>Dvara</div>
+  </span></div>
   <div class="who">
    <div class="avatar">RD</div>
    <div class="name">Reconciliation Desk</div>

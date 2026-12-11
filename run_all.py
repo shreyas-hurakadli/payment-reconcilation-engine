@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the whole reconciliation chain (Task 9).
+"""Run the whole reconciliation chain.
 
   1. pipeline.py  - ingest raw CSVs into staging (bad rows quarantined)
   2. matcher.py   - two-pass matching, exceptions, daily report

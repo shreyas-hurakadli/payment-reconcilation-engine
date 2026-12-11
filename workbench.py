@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exception workbench for Task 9 (step 5). A local web page, stdlib only.
+"""Exception workbench: a local web page, stdlib only.
 
 Dashboard-styled UI (soft salmon backdrop, cream sidebar, serif headings):
   * overview: matched / exceptions / resolved stats, a per-day activity
@@ -18,7 +18,7 @@ Dashboard-styled UI (soft salmon backdrop, cream sidebar, serif headings):
 State: resolutions are append-only events in output/workbench_state.json,
 keyed by the matcher's stable exception_id. Rerunning the matcher never
 touches this file, and because exception ids are derived from the data,
-resolutions survive reruns (task step 7). No database.
+resolutions survive reruns. No database.
 
 Usage:
   python3 workbench.py            # serve on http://127.0.0.1:8765

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ingestion pipeline for Task 9 (step 2): load the files safely.
+"""Ingestion pipeline: load the files safely.
 
 Loads ledger.csv and settlement.csv fully into memory, then validates and
 normalizes EVERY row individually. One bad row never stops the run: it is
@@ -16,7 +16,7 @@ Output invariant: result files always reflect the last SUCCESSFUL run.
 On a fatal failure they are removed and status.json says "failed", so no
 consumer can mistake stale data for current results.
 
-This is the "equivalent staging step" the task asks for: raw CSV rows go in,
+This is the staging step: raw CSV rows go in,
 clean typed records come out, and unreadable rows are quarantined.
 
 Outputs (plain files, no database):
@@ -28,7 +28,7 @@ Outputs (plain files, no database):
   output/status.json               run state (running/completed/failed)
   logs/pipeline.log                append-only run log
 
-Determinism (task step 7): the RESULT files (staging, rejected rows,
+Determinism: the RESULT files (staging, rejected rows,
 notifications) contain no timestamps or run-specific data, so the same
 inputs produce byte-identical outputs on every run. Timestamps live only
 in status.json and the append-only run log.

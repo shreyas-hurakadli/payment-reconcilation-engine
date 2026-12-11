@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reconciliation matcher for Task 9 (steps 3 and 4).
+"""Reconciliation matcher: two-pass matching and exception classification.
 
 Reads the staged records produced by pipeline.py (output/staging_*.jsonl)
 and matches ledger rows against settlement rows in two passes:
@@ -34,7 +34,7 @@ Outputs (plain files, no database; all deterministic, no timestamps):
   output/matcher_status.json        run state (has timestamps, like status.json)
   logs/matcher.log                  append-only run log
 
-Rerun safety (task step 7): exception ids are derived only from the data
+Rerun safety: exception ids are derived only from the data
 (type + txn_id / settlement_id), so a rerun produces byte-identical result
 files and workbench resolutions (keyed by exception id) survive reruns.
 

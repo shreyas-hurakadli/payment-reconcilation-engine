@@ -14,12 +14,14 @@ third-party packages, no network calls. All money is integer minor units
 ## Quick start
 
 ```bash
-python3 generate_data.py --seed 42   # create data/ (skip if already present)
+python3 generate_data.py --seed 42   # create data/ (safe to re-run: same seed, same bytes)
 python3 run_all.py                   # ingest -> match -> report -> grade
 python3 workbench.py                 # serve http://127.0.0.1:8765
 ```
 
 Open http://127.0.0.1:8765 in a browser. `Ctrl+C` stops the workbench.
+With `--seed 42` you should see 12,000 ledger rows, 11,980 staged
+settlements (12 corrupt rows rejected), 11,890 matches and 300 exceptions.
 `run_all.py --background` detaches the chain (follow `logs/`);
 `pipeline.py` and `matcher.py` also accept `--background` individually.
 
@@ -53,7 +55,8 @@ actions only — nothing resolves automatically — and are stored in
 ## Reruns are safe
 
 Result files are deterministic: running the chain twice on the same inputs
-changes nothing and creates no duplicates. Check it yourself:
+changes nothing and creates no duplicates. Check it yourself (from the
+project root):
 
 ```bash
 python3 run_all.py

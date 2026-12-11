@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Grade the matcher against the answer key (Task 9, step 6).
+"""Grade the matcher against the answer key.
 
 This is the ONLY program that reads data/answer_key.json. The matcher
 (matcher.py) never sees it.

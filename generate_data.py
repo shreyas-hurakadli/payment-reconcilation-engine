@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate synthetic reconciliation data for Task.
+"""Generate synthetic reconciliation data.
 
 Outputs (into ./data by default):
   ledger.csv       - payments we expected to collect (clean, DD-MM-YYYY dates)
